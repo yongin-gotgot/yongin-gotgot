@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>용인곳곳</title>
+<meta name="claude:search" content="용인곳곳 앱 프로토타입. 관광지에서 시작해 동네 가게와 산책길로 이어지는 하루 코스, 맛집·관광 장소, 스탬프 투어, 예약·할인·쿠폰, 조아용 프레임 카메라, 시민 추천 화면을 피그마 시안 그대로 넘겨볼 수 있다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--m:#08B99F;--m3:#A9E4DC;--m1:#D7F1ED;--m0:#EEF8F6;--deep:#067A69;--ink:#2E2E30;--g6:#58585A;--g4:#8A8A8C;--line:#E4EEEC;--u:1px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#f6f8f8;font-family:Pretendard,-apple-system,sans-serif;color:var(--ink);transition:background-color .3s ease-out}
+button{font:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit}
+#stage{position:relative;width:min(100vw,430px);margin:0 auto}
+.scr{position:relative;width:100%;opacity:0;transition:opacity .3s ease-out}
+.scr.in{opacity:1}
+.scr.out{position:fixed;left:50%;transform:translateX(-50%);width:min(100vw,430px);opacity:0;z-index:5;pointer-events:none}
+.base{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.hs{position:absolute;display:block;border-radius:calc(12*var(--u))}
+.hs:focus-visible{outline:2px solid var(--m);outline-offset:2px}
+.fix{position:fixed;left:50%;transform:translateX(-50%);width:min(100vw,430px);z-index:10}
+.fix img{display:block;width:100%;height:auto}
+.L{position:absolute}
+.toast{position:fixed;left:50%;bottom:calc(132*var(--u));transform:translateX(-50%);background:#10302Bee;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;z-index:60;white-space:nowrap;animation:fade .2s}
+@keyframes fade{from{opacity:0;transform:translate(-50%,6px)}}
+.sheet-bg{position:fixed;inset:0;background:#0000;z-index:40;display:flex;align-items:flex-end;justify-content:center;transition:background .3s ease-out}
+.sheet-bg.on{background:#0008}
+.sheet{width:min(100%,430px);border-radius:24px 24px 0 0;transform:translateY(100%);transition:transform .3s ease-out}
+.sheet-bg.on .sheet{transform:none}
+.chipw{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:18px;font-size:13px;font-weight:600}
+textarea{width:100%;font:16px Pretendard,sans-serif;border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--ink)}
+.btn{height:50px;border-radius:14px;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;width:100%}
+.btn.p{background:var(--deep);color:#fff}.btn.o{background:#fff;border:1.5px solid var(--m3);color:var(--deep)}
+.photo{position:absolute;overflow:hidden;background:#58585A}
+.photo img,.photo video{width:100%;height:100%;object-fit:cover;display:block}
+@media (prefers-reduced-motion:reduce){.scr,.sheet,.sheet-bg{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<input type="file" id="cap" accept="image/*" capture="environment" hidden>
+<script>
+/* ---------- 데이터 ---------- */
+const PL={
+ miga:['미가훠궈','맛집','miga'],misik:['미식회관','맛집','misik'],miyaz:['미야즈','맛집','miyaz'],miltorang:['밀토랑','맛집','miltorang'],
+ seoye:['서예정식','맛집','seoye'],songjeong:['송정누룽지백숙·닭갈비','맛집','songjeong'],odaeyang:['오대양 짬뽕','맛집','odaeyang'],
+ butcher:['정육점 식당','맛집','butcher'],katslab:['카츠랩','맛집','katslab'],topgol:['탑골순대국','맛집','topgol'],
+ hanteo:['한터장수 오리골','맛집','hanteo'],elephant:['엘리펀트빌리지','맛집','elephant'],
+ layerhouse:['더레이어하우스','카페','layerhouse'],hoamcafe:['호암카페','카페','hoam_cafe'],opod:['오포드 커피','카페','opod'],canmore:['캔모아','카페','canmore'],
+ giheung:['기흥호수공원','산책','giheung'],dongbaek:['동백호수공원','산책','dongbaek'],
+ hoammuseum:['호암미술관','명소','hoam_museum'],waujeongsa:['와우정사','명소','waujeongsa'],market:['용인중앙시장 오일장','시장 · 5일장','market'],gyeongan:['경안천 산책로','산책','gyeongan']
+};
+const META={dongbaek:'산책 · 시민 추천',misik:'맛집 · 점심',canmore:'디저트 · 빙수'};
+const DETAIL={hoamcafe:'place-hoamcafe',giheung:'place-giheung'};
+const S0={builder:['dongbaek','misik','canmore'],joa:null};
+let S;try{S=Object.assign({},S0,JSON.parse(localStorage.getItem('ygg-state')||'{}'))}catch(e){S={...S0}}
+const save=()=>{try{localStorage.setItem('ygg-state',JSON.stringify(S))}catch(e){}};
+const mem={q:'',shot:null};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- 피그마 화면 정보 (이미지 · 고정 바 · 누르는 영역) ---------- */
+const M={"home":{"h":844,"bg":"#f6f8f8","tab":"Home"},"home-minsokchon":{"h":844,"bg":"#f6f8f8","tab":"Home"},"home-hoam":{"h":844,"bg":"#f6f8f8","tab":"Home"},"map":{"h":844,"bg":"#eef8f6","tab":"Place"},"menu":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"profile":{"h":844,"bg":"#f6f8f8","tab":"Profile"},"course-everland":{"h":844,"bg":"#ffffff"},"course-minsokchon":{"h":844,"bg":"#ffffff"},"course-hoam":{"h":844,"bg":"#ffffff"},"course-market":{"h":844,"bg":"#ffffff"},"reserved":{"h":844,"bg":"#ffffff","bar":[749,95,390]},"coupon":{"h":844,"bg":"#f6f8f8","bar":[749,95,390]},"verify":{"h":844,"bg":"#ffffff","bar":[749,95,390]},"verify-fail":{"h":844,"bg":"#ffffff"},"coupons":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"courses":{"h":852,"bg":"#f6f8f8","tab":"Home"},"start":{"h":844,"bg":"#fefefe"},"area-suji":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"cit-reg":{"h":844,"bg":"#ffffff","bar":[749,95,390]},"cit-done":{"h":844,"bg":"#ffffff","bar":[749,95,390]},"cit-mine":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"cit-points":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"stamp":{"h":1135,"bg":"#f6f8f8","bar":[680,54,314,38],"tab":"Menu"},"places-cafe":{"h":876,"bg":"#f6f8f8","tab":"Menu"},"places-nature":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"places":{"h":2535,"bg":"#f6f8f8","tab":"Menu"},"places-market":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"deals":{"h":925,"bg":"#f6f8f8"},"places-food":{"h":1596,"bg":"#f6f8f8","tab":"Menu"},"place-hoamcafe":{"h":1002,"bg":"#ffffff","bar":[749,95,390]},"place-giheung":{"h":1023,"bg":"#ffffff","bar":[749,95,390]},"search":{"h":844,"bg":"#ffffff","tab":"Search"},"reserve":{"h":844,"bg":"#f6f8f8","bar":[749,95,390]},"builder":{"h":844,"bg":"#f6f8f8","bar":[749,95,390]},"community":{"h":844,"bg":"#f6f8f8","tab":"Menu"}};
+const TABHS=[[34,16,48,48,'home'],[101,16,48,48,'search'],[168,13,54,54,'map'],[241,16,48,48,'menu'],[308,16,48,48,'profile']];
+const B=(x,w=172,to)=>[x,15,w,50,to];
+const ADDY=(ys,keys)=>ys.map((y,i)=>[313,y,44,44,'+'+keys[i]]);
+const FOOD=['miga','misik','miyaz','miltorang','seoye','songjeong','odaeyang','butcher','katslab','topgol','hanteo','elephant'];
+const FOODY=[274,364,454,544,634,724,814,904,994,1084,1174,1264];
+const H={ // [x,y,w,h,목적지]  content=c, bar=b
+ home:{c:[[20,135,350,52,'search'],[108,236,80,38,'home-minsokchon'],[196,236,80,38,'home-hoam'],[20,292,350,331,'course-everland'],[302,212,68,16,'courses'],[20,641,350,62,'stamp']]},
+ 'home-minsokchon':{c:[[20,135,350,52,'search'],[20,236,80,38,'home'],[196,236,80,38,'home-hoam'],[20,292,350,331,'course-minsokchon'],[302,212,68,16,'courses'],[20,641,350,62,'stamp']]},
+ 'home-hoam':{c:[[20,135,350,52,'search'],[20,236,80,38,'home'],[108,236,80,38,'home-minsokchon'],[20,292,350,331,'course-hoam'],[302,212,68,16,'courses'],[20,641,350,62,'stamp']]},
+ map:{c:[[20,52,296,52,'search'],[190,210,135,40,'course-everland'],[28,330,122,40,'course-market'],[196,410,140,36,'course-minsokchon'],[60,520,114,40,'area-suji'],[20,650,280,88,'place-giheung'],[314,672,44,44,'+giheung']]},
+ menu:{c:[[20,121,170,156,'courses'],[200,121,170,156,'stamp'],[20,341,117,76,'builder'],[137,341,117,76,'places'],[253,341,117,76,'frame'],[20,496,117,76,'coupons'],[137,496,117,76,'deals'],[253,496,117,76,'community'],[20,600,350,52,'verify']]},
+ profile:{c:[[114,166,96,14,'verify'],[247,224,103,37,'coupons'],[20,315,350,54,'course-everland'],[20,369,350,54,'coupons'],[20,423,350,54,'community'],[20,477,350,54,'frame']]},
+ 'course-everland':{c:[[16,50,44,44,'courses'],[79,630,273,55,'place-hoamcafe'],[276,639,66,36,'reserve'],[20,701,172,50,'places'],[202,701,169,50,'stamp']]},
+ 'course-minsokchon':{c:[[16,50,44,44,'courses'],[20,711,172,50,'places'],[202,711,169,50,'stamp']]},
+ 'course-hoam':{c:[[16,50,44,44,'courses'],[20,711,172,50,'places'],[202,711,169,50,'stamp']]},
+ 'course-market':{c:[[16,50,44,44,'courses'],[20,711,172,50,'places'],[202,711,169,50,'stamp']]},
+ stamp:{c:[[16,50,44,44,'home']],b:[[0,0,314,54,'frame']]},
+ places:{c:[[16,50,44,44,'menu'],[86,161,55,38,'places-food'],[149,161,55,38,'places-cafe'],[212,161,55,38,'places-nature'],[275,161,81,38,'places-market'],[20,1469,280,80,'place-hoamcafe'],[20,1782,280,80,'place-giheung'],[20,2273,350,142,'verify'],
+  ...ADDY(FOODY,FOOD),...ADDY([1397,1487,1577,1667],['layerhouse','hoamcafe','opod','canmore']),...ADDY([1800,1890],['giheung','dongbaek']),...ADDY([2023,2113,2203],['hoammuseum','waujeongsa','market'])]},
+ 'places-food':{c:[[16,50,44,44,'menu'],[20,161,55,38,'places'],[149,161,55,38,'places-cafe'],[212,161,55,38,'places-nature'],[275,161,81,38,'places-market'],[20,1334,350,142,'verify'],...ADDY(FOODY,FOOD)]},
+ 'places-cafe':{c:[[16,50,44,44,'menu'],[20,161,55,38,'places'],[83,161,55,38,'places-food'],[212,161,55,38,'places-nature'],[275,161,81,38,'places-market'],[20,346,280,80,'place-hoamcafe'],[20,614,350,142,'verify'],...ADDY([274,364,454,544],['layerhouse','hoamcafe','opod','canmore'])]},
+ 'places-nature':{c:[[16,50,44,44,'menu'],[20,161,55,38,'places'],[83,161,55,38,'places-food'],[146,161,55,38,'places-cafe'],[275,161,81,38,'places-market'],[20,256,280,80,'place-giheung'],[20,434,350,142,'verify'],...ADDY([274,364],['giheung','dongbaek'])]},
+ 'places-market':{c:[[16,50,44,44,'menu'],[20,161,55,38,'places'],[83,161,55,38,'places-food'],[146,161,55,38,'places-cafe'],[209,161,55,38,'places-nature'],[20,524,350,142,'verify'],...ADDY([274,364,454],['hoammuseum','waujeongsa','market'])]},
+ 'place-hoamcafe':{c:[[16,50,44,44,'places'],[273,561,80,36,'stamp']],b:[B(20,172,'course-everland'),B(202,169,'reserve')]},
+ 'place-giheung':{c:[[16,50,44,44,'places'],[273,561,80,36,'course-minsokchon']],b:[B(20,172,'course-everland'),B(202,169,'map')]},
+ reserve:{c:[[16,50,44,44,'place-hoamcafe']],b:[B(20,350,'reserved')]},
+ reserved:{b:[B(20,172,'deals'),B(202,169,'course-everland')]},
+ coupon:{c:[[16,50,44,44,'coupons']],b:[B(20,350,'!usecoupon')]},
+ deals:{c:[[16,50,44,44,'menu'],[330,50,44,44,'coupons'],[20,316,250,80,'place-hoamcafe'],[277,338,80,36,'reserve'],[277,647,80,36,'stamp']]},
+ verify:{c:[[16,50,44,44,'menu']],b:[B(20,350,'verify-fail')]},
+ 'verify-fail':{c:[[20,760,172,50,'verify'],[202,760,169,50,'home']]},
+ coupons:{c:[[20,50,44,44,'deals'],[266,158,86,28,'stamp'],[292,335,66,36,'coupon']]},
+ courses:{c:[[20,50,44,44,'home'],[20,158,350,80,'course-everland'],[20,248,350,80,'course-minsokchon'],[20,338,350,80,'course-hoam'],[20,492,350,80,'course-market'],[20,600,170,122,'verify'],[200,600,170,122,'builder']]},
+ start:{c:[[24,578,342,80,'home'],[24,670,342,82,'verify'],[24,764,342,32,'home']]},
+ 'area-suji':{c:[[16,50,44,44,'map'],[20,286,350,142,'verify'],[313,216,44,44,'+miga']]},
+ 'cit-reg':{c:[[20,50,44,44,'verify']],b:[B(20,350,'cit-done')]},
+ 'cit-done':{c:[[20,50,44,44,'cit-reg']],b:[B(20,170,'home'),B(200,170,'cit-mine')]},
+ 'cit-mine':{c:[[20,50,44,44,'profile'],[20,680,350,52,'cit-points']]},
+ 'cit-points':{c:[[20,50,44,44,'cit-mine'],[292,336,66,36,'coupon'],[292,430,66,36,'coupon'],[292,524,66,36,'coupon'],[292,658,66,36,'!toast:포인트를 700P 더 모으면 열려요']]},
+ search:{c:[]},
+ community:{c:[[20,50,44,44,'menu'],[272,685,98,47,'!write'],[290,404,64,26,'+gyeongan']]},
+};
+/* 조아용 프레임 (아래 레이어 + 사진 + 위 레이어) */
+const FR={
+ '기본':{cam:'frame',res:'result',photo:[34,135,322,452,16],rphoto:[34,124,322,452,16],slot:[282,522,58,58],rslot:[282,511,58,58]},
+ '스티커':{cam:'frame-sticker',res:'result-sticker',photo:[20,121,350,480,24],rphoto:[20,110,350,480,24]},
+ '코스':{cam:'frame-course',res:'result-course',photo:[34,135,322,452,16],rphoto:[34,124,322,452,16]},
+ '폴라로이드':{cam:'frame-polaroid',res:'result-polaroid',photo:[61,159,268,300,2],rphoto:[61,148,268,300,2]}};
+const CAMR={frame:'기본','frame-sticker':'스티커','frame-course':'코스','frame-polaroid':'폴라로이드'};
+const RESR={result:'기본','result-sticker':'스티커','result-course':'코스','result-polaroid':'폴라로이드'};
+const SAMPLE={'기본':'img/peek_roof.jpg','코스':'img/peek_roof.jpg','스티커':'img/peek1.jpg','폴라로이드':'img/peek2.jpg'};
+const JOA=Array.from({length:23},(_,i)=>`img/joa/j${String(i+1).padStart(2,'0')}.png`);
+
+/* ---------- 공통 ---------- */
+const stage=document.getElementById('stage');
+const U=()=>Math.min(innerWidth,430)/390;
+const setU=()=>document.documentElement.style.setProperty('--u',U()+'px');setU();addEventListener('resize',setU);
+const c=n=>`calc(${n}*var(--u))`;
+const box=(x,y,w,h)=>`left:${c(x)};top:${c(y)};width:${c(w)};height:${c(h)}`;
+const hsEl=a=>`<button class="hs" style="${box(a[0],a[1],a[2],a[3])}" data-to="${esc(a[4])}" aria-label="${esc(a[4])}"></button>`;
+let toastT;const toast=m=>{document.querySelector('.toast')?.remove();const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),1800);};
+const tabBar=k=>`<div class="fix" style="bottom:0;height:${c(96)}"><img src="fig/tab-${k}.png" alt=""><div class="L" style="inset:0">${TABHS.map(hsEl).join('')}</div></div>`;
+const barEl=(r,m)=>{const [y,h,w,x=0]=m.bar;const bottom=844-y-h;return `<div class="fix" style="bottom:${c(bottom)};height:${c(h)};width:${c(w)};margin-left:${c(x-(390-w)/2)}"><img src="fig/${r}-bar.png" alt=""><div class="L" style="inset:0">${(H[r]?.b||[]).map(hsEl).join('')}</div></div>`;};
+
+/* 이미지 화면 */
+function imgScreen(r,extra=''){const m=M[r];return {bg:m.bg,html:`<img class="base" src="fig/${r}.jpg" alt="" draggable="false">${(H[r]?.c||[]).map(hsEl).join('')}${extra}${m.bar?barEl(r,m):''}${m.tab?tabBar(m.tab):''}`};}
+
+/* 검색: 이미지 + 실제 입력창 */
+function searchScreen(){const q=mem.q.trim();const hits=q?Object.keys(PL).filter(k=>PL[k][0].includes(q)||PL[k][1].includes(q)):[];
+ const chips=[[20,246,125,38,'맛집'],[153,246,85,38,'민속촌'],[246,246,77,38,'산책'],[20,292,102,38,'카페'],[130,292,62,38,'시장'],[200,292,88,38,'미술관']];
+ const rows=hits.map(k=>`<div style="display:flex;align-items:center;gap:${c(12)};height:${c(80)};padding:0 ${c(12)};border:1px solid var(--line);border-radius:${c(16)};margin-bottom:${c(10)};background:#fff">
+  <img src="img/${PL[k][2]}.jpg" alt="" style="width:${c(56)};height:${c(56)};border-radius:${c(12)};object-fit:cover">
+  <button data-to="${DETAIL[k]||'!toast:상세 정보는 호암카페 · 기흥호수공원에서 볼 수 있어요'}" style="flex:1;text-align:left"><span style="display:inline-block;font-size:${c(11)};font-weight:700;color:var(--deep);background:var(--m0);border-radius:4px;padding:1px 5px">주민 추천</span> <span style="font-size:${c(11)};color:var(--g4)">${PL[k][1]}</span><b style="display:block;font-size:${c(16)};font-weight:600;margin-top:2px">${PL[k][0]}</b></button>
+  <button data-to="+${k}" aria-label="${PL[k][0]} 코스에 담기" style="width:${c(44)};height:${c(44)};border-radius:50%;background:var(--deep);color:#fff;font-size:${c(22)}">+</button></div>`).join('');
+ return {bg:'#ffffff',html:`<img class="base" src="fig/search.jpg" alt="" draggable="false">
+ ${q?'':chips.map(a=>`<button class="hs" style="${box(a[0],a[1],a[2],a[3])}" data-q="${a[4]}" aria-label="${a[4]} 검색"></button>`).join('')}
+ <input id="q" type="search" value="${esc(mem.q)}" aria-label="장소 또는 키워드 검색" autocomplete="off" style="position:absolute;${box(30,104,270,54)};border:0;outline:0;background:${q?'#fff':'transparent'};font:400 ${c(15)} Pretendard,sans-serif;color:var(--ink);padding:0 ${c(6)}">
+ ${q?`<div class="L" style="left:0;right:0;top:${c(191)};min-height:${c(653)};background:#fff;border-radius:${c(24)} ${c(24)} 0 0;padding:${c(24)} ${c(20)} ${c(120)}"><b style="font-size:${c(18)}">'${esc(q)}' 검색 결과 ${hits.length}</b><div style="margin-top:${c(14)}">${rows||`<p style="color:var(--g4);font-size:${c(14)}">검색 결과가 없어요</p>`}</div></div>`:''}
+ ${tabBar('Search')}`};}
+
+/* 코스 만들기: 위쪽은 피그마 이미지, 목록은 실제 담은 장소 */
+function builderScreen(){const b=S.builder;const n=b.length;let y=363;const LEG=['차로 15분','차로 10분'];
+ const chip=(t,x,w)=>`<span class="L" style="${box(x,323,w,24)};background:var(--m0);border-radius:${c(12)};display:grid;place-items:center;font-size:${c(12)};font-weight:600;color:var(--deep)">${t}</span>`;
+ let list='';b.forEach((k,i)=>{if(i){list+=`<span class="L" style="left:${c(42)};top:${c(y-20)};display:flex;align-items:center;gap:${c(6)};font-size:${c(12)};font-weight:500;color:var(--g4)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A8A8C" stroke-width="2" stroke-linecap="round" style="width:${c(14)};height:${c(14)}"><path d="M12 5v14M6 13l6 6 6-6"/></svg>${LEG[i-1]||'차로 이동'}</span>`;}
+  list+=`<div class="L" style="${box(20,y,350,72)};background:#fff;border:1px solid var(--line);border-radius:${c(16)}">
+   <span class="L" style="${box(13,23,24,24)};border-radius:50%;background:var(--m);color:#fff;font-size:${c(12)};font-weight:700;display:grid;place-items:center">${i+1}</span>
+   <img class="L" src="img/${PL[k][2]}.jpg" alt="" style="${box(49,11,48,48)};border-radius:${c(12)};object-fit:cover">
+   <b class="L" style="left:${c(109)};top:${c(18)};font-size:${c(15)};font-weight:600;white-space:nowrap">${PL[k][0]}</b>
+   <span class="L" style="left:${c(109)};top:${c(39)};font-size:${c(12)};color:var(--g4)">${META[k]||PL[k][1]+' · 주민 추천'}</span>
+   <button class="L" data-mv="${i}" aria-label="${PL[k][0]} 순서 올리기" style="${box(305,16,40,40)};display:grid;place-items:center"><svg viewBox="0 0 24 24" fill="none" stroke="#8A8A8C" stroke-width="2" stroke-linecap="round" style="width:${c(20)};height:${c(20)}"><path d="M4 9h16M4 15h16"/></svg></button></div>`;y+=98;});
+ const addY=n?y-26+16:363;const total=Math.max(844,addY+51+120);
+ return {bg:'#f6f8f8',html:`<div style="height:${c(total)}"></div><img class="L" src="fig/builder-top.jpg" alt="" style="left:0;top:0;width:100%">
+ ${hsEl([16,50,44,44,'courses'])}${chip(n+'곳',20,38)}${chip('약 '+Math.max(1,n+1)+'시간',66,62)}${chip('스탬프 '+n+'개',136,72)}${list}
+ <button class="L" data-to="places" style="${box(20,addY,350,51)};background:var(--m0);border:1px dashed var(--m3);border-radius:${c(16)};color:var(--deep);font-size:${c(14)};font-weight:600;display:flex;align-items:center;justify-content:center;gap:${c(8)}"><span style="font-size:${c(20)};font-weight:400">+</span>장소 더 담기</button>
+ <div class="fix" style="bottom:0;height:${c(95)}"><img src="fig/builder-bar.png" alt=""><div class="L" style="inset:0">${hsEl(B(20,172,'!savecourse'))}${hsEl(B(202,169,'stamp'))}</div></div>`};}
+
+/* 조아용 프레임 */
+let stream=null;
+const stopCam=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}};
+const badge=(s)=>S.joa!=null?`<span class="L" style="${box(...s)};border-radius:50%;background:#EAF7F3;display:grid;place-items:center;pointer-events:none"><span class="L" style="inset:${c(2)};border-radius:50%;border:${c(2)} dashed #2B2B2B"></span><img src="${JOA[S.joa]}" alt="" style="width:72%;height:72%;object-fit:contain"></span>`:'';
+function camScreen(r){const f=CAMR[r],F=FR[f];const p=F.photo;
+ const opt=['기본','스티커','코스','폴라로이드'].map((o,i)=>[[52,126,200,274][i],628,64,56,'!frame:'+o]).filter(a=>a[4]!=='!frame:'+f);
+ return {bg:'#2e2e30',html:`<img class="base" src="fig/${r}-under.jpg" alt="">
+ <div class="photo" style="${box(p[0],p[1],p[2],p[3])};border-radius:${c(p[4])}"><img id="pv" src="img/hoam_museum.jpg" alt="카메라 미리보기"><video id="vid" playsinline muted style="display:none"></video></div>
+ <img class="L" src="fig/${r}-over.png" alt="" style="left:0;top:0;width:100%;pointer-events:none">${F.slot?badge(F.slot):''}
+ ${hsEl([20,50,44,44,'stamp'])}${hsEl([310,50,60,44,'!toast:카메라를 전환했어요'])}${F.slot?hsEl([...F.slot,'!pick']):''}${opt.map(hsEl).join('')}
+ ${hsEl([48,732,48,48,'!pickfile'])}${hsEl([156,717,78,78,'!shoot'])}${hsEl([294,732,48,48,'!toast:찍은 사진은 촬영 후 공유할 수 있어요'])}`};}
+function resScreen(r){const f=RESR[r],F=FR[f];const p=F.rphoto;const src=mem.shot||SAMPLE[f];
+ return {bg:'#2e2e30',html:`<img class="base" src="fig/${r}-under.jpg" alt="">
+ <div class="photo" style="${box(p[0],p[1],p[2],p[3])};border-radius:${c(p[4])}"><img src="${src}" alt="찍은 사진"></div>
+ <img class="L" src="fig/${r}-over.png" alt="" style="left:0;top:0;width:100%;pointer-events:none">${F.rslot?badge(F.rslot):''}
+ ${hsEl([20,50,44,44,'stamp'])}${hsEl([310,50,60,44,'!toast:카메라를 전환했어요'])}${hsEl([20,726,172,50,FR[f].cam])}${hsEl([202,726,169,50,'!savephoto'])}${hsEl([121,790,149,33,'!share'])}`};}
+async function startCam(){const v=document.getElementById('vid'),pv=document.getElementById('pv');if(!v||!navigator.mediaDevices?.getUserMedia)return;
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});if(!document.getElementById('vid')){stopCam();return;}v.srcObject=stream;await v.play();v.style.display='block';pv.style.display='none';}catch(e){stream=null;}}
+function shoot(fromImg){let src=null;const v=document.getElementById('vid');
+ const grab=el=>{const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight;const cv=document.createElement('canvas');const s=Math.min(1,1200/Math.max(w,h));cv.width=w*s;cv.height=h*s;cv.getContext('2d').drawImage(el,0,0,cv.width,cv.height);try{return cv.toDataURL('image/jpeg',.88)}catch(e){return null}};
+ if(fromImg)src=grab(fromImg);else if(stream&&v)src=grab(v);
+ mem.shot=src;const f=CAMR[cur]||'기본';go(FR[f].res);toast('호암미술관 스탬프를 받았어요');}
+
+/* 조아용 고르기 팝업 (피그마 '조아용 고르기' 시트) */
+function joaSheet(){const bg=document.createElement('div');bg.className='sheet-bg';
+ bg.innerHTML=`<div class="sheet" role="dialog" aria-label="조아용 고르기" style="background:#242426;color:#fff;padding:${c(10)} ${c(20)} 0;max-height:${c(452)};display:flex;flex-direction:column">
+<span style="display:block;width:${c(36)};height:${c(4)};border-radius:2px;background:#55555A;margin:0 auto ${c(16)}"></span>
+<div style="display:flex;justify-content:space-between;align-items:flex-start"><span><b style="font-size:${c(18)};display:block">조아용 고르기</b><span style="font-size:${c(13)};color:#A3A3A8">프레임 배지에 넣을 조아용을 골라요</span></span><button data-x style="color:#2BD1B4;font-weight:700;font-size:${c(15)};padding:4px 0">완료</button></div>
+<div style="display:flex;gap:${c(8)};margin:${c(18)} 0 ${c(16)}">${['전체','인기','NEW','계절','일상'].map((t,i)=>`<span style="padding:${c(7)} ${c(14)};border-radius:${c(16)};font-size:${c(13)};font-weight:600;background:${i?'#38383B':'#08B99F'};color:${i?'#C9C9CE':'#fff'}">${t}</span>`).join('')}</div>
+<div style="overflow:auto;padding:4px 4px ${c(30)};display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:${c(16)} ${c(15)}">${JOA.map((u,i)=>`<button data-j="${i}" aria-label="조아용 ${i+1}" style="position:relative;min-width:0;aspect-ratio:1;border-radius:50%;background:#EAF7F3;display:grid;place-items:center;outline:${S.joa===i?'3px solid #2BD1B4':'none'};outline-offset:3px"><span style="position:absolute;inset:2px;border-radius:50%;border:2px dashed #2B2B2B"></span><img src="${u}" alt="" style="width:72%;height:72%;object-fit:contain">${S.joa===i?`<span style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:10px;background:#08B99F;border:2px solid #242426;display:grid;place-items:center;color:#fff;font-size:11px">✓</span>`:''}</button>`).join('')}</div></div>`;
+ document.body.appendChild(bg);requestAnimationFrame(()=>bg.classList.add('on'));
+ const close=()=>{bg.classList.remove('on');setTimeout(()=>bg.remove(),300);};
+ bg.addEventListener('click',ev=>{if(ev.target===bg||ev.target.closest('[data-x]'))return close();const b=ev.target.closest('[data-j]');if(b){S.joa=+b.dataset.j;save();close();toast('조아용을 바꿨어요');render(true);}});}
+function writeSheet(){const bg=document.createElement('div');bg.className='sheet-bg';
+ bg.innerHTML=`<form class="sheet" style="background:#fff;padding:20px 20px 30px"><b style="font-size:17px">글쓰기</b><div style="display:flex;gap:8px;padding:12px 0">${['방문 후기','질문','시민 이야기'].map((t,i)=>`<label class="chipw" style="border:${i?'1px solid var(--line)':'2px solid var(--m)'};background:${i?'#fff':'var(--m0)'};color:${i?'var(--g6)':'var(--deep)'}"><input type="radio" name="c" value="${t}" ${i?'':'checked'} hidden>${t}</label>`).join('')}</div><textarea rows="4" required placeholder="용인에서의 하루를 나눠주세요" aria-label="글 내용"></textarea><div style="display:flex;gap:10px;margin-top:14px"><button type="button" class="btn o" data-x>취소</button><button class="btn p">올리기</button></div></form>`;
+ document.body.appendChild(bg);requestAnimationFrame(()=>bg.classList.add('on'));const close=()=>{bg.classList.remove('on');setTimeout(()=>bg.remove(),300);};
+ const f=bg.querySelector('form');f.addEventListener('change',()=>f.querySelectorAll('label').forEach(l=>{const on=l.querySelector('input').checked;l.style.border=on?'2px solid var(--m)':'1px solid var(--line)';l.style.background=on?'var(--m0)':'#fff';l.style.color=on?'var(--deep)':'var(--g6)';}));
+ bg.querySelector('[data-x]').onclick=close;bg.addEventListener('click',ev=>{if(ev.target===bg)close();});
+ f.addEventListener('submit',ev=>{ev.preventDefault();if(!f.querySelector('textarea').value.trim())return;close();toast('글을 올렸어요');});}
+
+/* ---------- 라우터 + 디졸브 전환 ---------- */
+let cur=null;
+const go=r=>{if(location.hash.slice(1)===r){render(true);return;}location.hash=r;};
+function view(r){if(r==='search')return searchScreen();if(r==='builder')return builderScreen();if(CAMR[r])return camScreen(r);if(RESR[r])return resScreen(r);if(M[r])return imgScreen(r,extraFor(r));return imgScreen('home');}
+function extraFor(r){
+ if(r==='verify')return `<button class="L" data-to="cit-reg" style="left:50%;transform:translateX(-50%);top:${c(690)};padding:${c(8)} ${c(14)};border-radius:${c(16)};background:var(--m0);color:var(--deep);font-size:${c(12)};font-weight:600;white-space:nowrap">시연용 · 시민 화면 미리보기 ›</button>`;
+ return '';}
+function render(same){stopCam();if(!same)document.querySelectorAll('.sheet-bg').forEach(e=>e.remove());let r=location.hash.slice(1)||'start';if(!M[r]&&!CAMR[r]&&!RESR[r]&&r!=='search'&&r!=='builder')r='home';
+ const v=view(r);const old=stage.querySelector('.scr:not(.out)');
+ if(old&&!same){old.classList.add('out');old.style.top=(-scrollY)+'px';setTimeout(()=>old.remove(),320);}else if(old)old.remove();
+ const el=document.createElement('div');el.className='scr';el.innerHTML=v.html;stage.appendChild(el);
+ document.body.style.backgroundColor=v.bg;document.documentElement.style.backgroundColor=v.bg;if(!same)scrollTo(0,0);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')));if(same)el.classList.add('in');
+ cur=r;if(CAMR[r])startCam();
+ const q=document.getElementById('q');if(q){q.addEventListener('input',()=>{mem.q=q.value;const pos=q.selectionStart;render(true);const n=document.getElementById('q');n.focus();n.setSelectionRange(pos,pos);});}}
+addEventListener('hashchange',()=>render(false));
+document.addEventListener('click',e=>{const t=e.target.closest('[data-to],[data-q],[data-mv]');if(!t)return;const d=t.dataset;
+ if('q' in d){mem.q=d.q;render(true);document.getElementById('q')?.focus();return;}
+ if('mv' in d){const i=+d.mv,b=S.builder;if(i===0)return toast('맨 위 장소예요');[b[i-1],b[i]]=[b[i],b[i-1]];save();toast('순서를 바꿨어요');return render(true);}
+ const to=d.to;
+ if(to[0]==='+'){const k=to.slice(1);if(!S.builder.includes(k)){S.builder.push(k);save();}toast(`${PL[k][0]}을(를) 코스에 담았어요`);return go('builder');}
+ if(to[0]!=='!')return go(to);
+ const [cmd,arg]=to.slice(1).split(/:(.*)/s);
+ if(cmd==='toast')return toast(arg);
+ if(cmd==='frame')return go(FR[arg].cam);
+ if(cmd==='pick')return joaSheet();
+ if(cmd==='shoot')return shoot();
+ if(cmd==='pickfile'){document.getElementById('cap').click();return;}
+ if(cmd==='savephoto'){toast('사진첩에 저장했어요');return go('profile');}
+ if(cmd==='share'){toast('커뮤니티에 올렸어요');return go('community');}
+ if(cmd==='write')return writeSheet();
+ if(cmd==='usecoupon'){toast('쿠폰을 사용했어요');return go('stamp');}
+ if(cmd==='savecourse')return toast('내 코스에 저장했어요');
+});
+const cap=document.getElementById('cap');cap.addEventListener('change',()=>{const f=cap.files[0];if(!f)return;const i=new Image();i.onload=()=>shoot(i);i.src=URL.createObjectURL(f);cap.value='';});
+/* 이미지 미리 불러오기 */
+addEventListener('load',()=>setTimeout(()=>{Object.keys(M).forEach(k=>{new Image().src=`fig/${k}.jpg`;});},400));
+if(location.hash.slice(1)!=='start')location.hash='start';else render(false);
+</script>
+</body>
+</html>
