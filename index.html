@@ -18,7 +18,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#f6f8f8;font-family:Pretendard,-apple-system,sans-serif;color:var(--ink);transition:background-color .3s ease-out}
 button{font:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit}
-#stage{position:absolute;left:50%;top:50%;width:calc(390*var(--u));height:calc(844*var(--u));transform:translate(-50%,-50%);overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:calc(390*var(--u));height:var(--sh,calc(844*var(--u)));transform:translate(-50%,-50%);overflow:hidden}
 .scrw{position:absolute;inset:0;opacity:0;transition:opacity .3s ease-out}
 .scrw.in{opacity:1}
 .scrw.out{opacity:0;pointer-events:none}
@@ -125,8 +125,9 @@ const JOA=Array.from({length:23},(_,i)=>`img/joa/j${String(i+1).padStart(2,'0')}
 
 /* ---------- 공통 ---------- */
 const stage=document.getElementById('stage');
-const U=()=>Math.min(innerWidth/390,innerHeight/844);
-const setU=()=>document.documentElement.style.setProperty('--u',U()+'px');setU();addEventListener('resize',setU);
+const PHONE=()=>innerWidth<=520&&innerHeight>innerWidth;
+const U=()=>PHONE()?innerWidth/390:Math.min(innerWidth/390,innerHeight/844);
+const setU=()=>{const d=document.documentElement.style;d.setProperty('--u',U()+'px');if(PHONE())d.setProperty('--sh',innerHeight+'px');else d.removeProperty('--sh');};setU();addEventListener('resize',setU);
 const c=n=>`calc(${n}*var(--u))`;
 const box=(x,y,w,h)=>`left:${c(x)};top:${c(y)};width:${c(w)};height:${c(h)}`;
 const hsEl=a=>`<button class="hs" style="${box(a[0],a[1],a[2],a[3])}" data-to="${esc(a[4])}" aria-label="${esc(a[4])}"></button>`;
