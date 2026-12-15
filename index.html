@@ -16,7 +16,7 @@
 <style>
 :root{--m:#08B99F;--m3:#A9E4DC;--m1:#D7F1ED;--m0:#EEF8F6;--deep:#067A69;--ink:#2E2E30;--g6:#58585A;--g4:#8A8A8C;--line:#E4EEEC;--u:1px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:calc(100% + env(safe-area-inset-top));overflow:hidden;overscroll-behavior:none;background:#f6f8f8;font-family:Pretendard,-apple-system,sans-serif;color:var(--ink);transition:background-color .3s ease-out}
+html,body{margin:0;height:100vh;overflow:hidden;overscroll-behavior:none;background:#f6f8f8;font-family:Pretendard,-apple-system,sans-serif;color:var(--ink);transition:background-color .3s ease-out}
 button{font:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit}
 #stage{position:fixed;left:50%;top:50%;width:calc(390*var(--u));height:var(--sh,calc(844*var(--u)));transform:translate(-50%,-50%);overflow:hidden}
 html.ph #stage{top:0;transform:translateX(-50%)}
@@ -128,8 +128,8 @@ const JOA=Array.from({length:23},(_,i)=>`img/joa/j${String(i+1).padStart(2,'0')}
 const stage=document.getElementById('stage');
 const PHONE=()=>innerWidth<=520&&innerHeight>innerWidth;
 const U=()=>PHONE()?innerWidth/390:Math.min(innerWidth/390,innerHeight/844);
-const SAT=()=>{const p=document.createElement('div');p.style.cssText='position:fixed;top:0;height:env(safe-area-inset-top);visibility:hidden';document.body.appendChild(p);const h=p.getBoundingClientRect().height;p.remove();return h};
-const SH=()=>{const sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches;return Math.min(screen.height>innerHeight?screen.height:9999,innerHeight+(sa?SAT():0))};
+const VH=()=>{const p=document.createElement('div');p.style.cssText='position:fixed;top:0;left:0;width:1px;height:100vh;visibility:hidden;pointer-events:none';document.body.appendChild(p);const h=p.getBoundingClientRect().height;p.remove();return h};
+const SH=()=>Math.max(innerHeight,VH());
 const setU=()=>{const r=document.documentElement,d=r.style;d.setProperty('--u',U()+'px');if(PHONE()){r.classList.add('ph');d.setProperty('--sh',SH()+'px');}else{r.classList.remove('ph');d.removeProperty('--sh');}};setU();addEventListener('resize',setU);addEventListener('orientationchange',()=>setTimeout(setU,300));addEventListener('pageshow',setU);
 const c=n=>`calc(${n}*var(--u))`;
 const box=(x,y,w,h)=>`left:${c(x)};top:${c(y)};width:${c(w)};height:${c(h)}`;
