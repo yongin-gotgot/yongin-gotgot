@@ -18,7 +18,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#f6f8f8;font-family:Pretendard,-apple-system,sans-serif;color:var(--ink);transition:background-color .3s ease-out}
 button{font:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit}
-#stage{position:absolute;left:50%;top:50%;width:calc(390*var(--u));height:var(--sh,calc(844*var(--u)));transform:translate(-50%,-50%);overflow:hidden}
+#stage{position:fixed;left:50%;top:50%;width:calc(390*var(--u));height:var(--sh,calc(844*var(--u)));transform:translate(-50%,-50%);overflow:hidden}
+html.ph #stage{top:0;transform:translateX(-50%)}
 .scrw{position:absolute;inset:0;opacity:0;transition:opacity .3s ease-out}
 .scrw.in{opacity:1}
 .scrw.out{opacity:0;pointer-events:none}
@@ -86,7 +87,7 @@ const H={ // [x,y,w,h,목적지]  content=c, bar=b
  'course-hoam':{c:[[16,50,44,44,'courses'],[20,711,172,50,'places'],[202,711,169,50,'stamp']]},
  'course-market':{c:[[16,50,44,44,'courses'],[20,711,172,50,'places'],[202,711,169,50,'stamp']]},
  stamp:{c:[[16,50,44,44,'home']],b:[[0,0,314,54,'frame-before']]},
- 'frame-before':{c:[[20,50,44,44,'stamp'],[34,124,322,452,'!arrive'],[310,50,60,44,'!toast:카메라를 전환했어요'],[52,628,286,56,'!toast:도착하면 프레임을 고를 수 있어요'],[156,717,78,78,'!toast:아직 호암미술관에 도착하지 않았어요']]},
+ 'frame-before':{c:[[20,50,44,44,'stamp'],[34,124,322,452,'!arrive'],[310,50,60,44,'!toast:카메라를 전환했어요'],[52,628,286,56,'!toast:도착하면 프레임을 고를 수 있어요'],[156,741,78,78,'!toast:아직 호암미술관에 도착하지 않았어요']]},
  places:{c:[[16,50,44,44,'menu'],[86,161,55,38,'places-food'],[149,161,55,38,'places-cafe'],[212,161,55,38,'places-nature'],[275,161,81,38,'places-market'],[20,1469,280,80,'place-hoamcafe'],[20,1782,280,80,'place-giheung'],[20,2273,350,142,'verify'],
   ...ADDY(FOODY,FOOD),...ADDY([1397,1487,1577,1667],['layerhouse','hoamcafe','opod','canmore']),...ADDY([1800,1890],['giheung','dongbaek']),...ADDY([2023,2113,2203],['hoammuseum','waujeongsa','market'])]},
  'places-food':{c:[[16,50,44,44,'menu'],[20,161,55,38,'places'],[149,161,55,38,'places-cafe'],[212,161,55,38,'places-nature'],[275,161,81,38,'places-market'],[20,1334,350,142,'verify'],...ADDY(FOODY,FOOD)]},
@@ -127,7 +128,8 @@ const JOA=Array.from({length:23},(_,i)=>`img/joa/j${String(i+1).padStart(2,'0')}
 const stage=document.getElementById('stage');
 const PHONE=()=>innerWidth<=520&&innerHeight>innerWidth;
 const U=()=>PHONE()?innerWidth/390:Math.min(innerWidth/390,innerHeight/844);
-const setU=()=>{const d=document.documentElement.style;d.setProperty('--u',U()+'px');if(PHONE())d.setProperty('--sh',innerHeight+'px');else d.removeProperty('--sh');};setU();addEventListener('resize',setU);
+const SH=()=>{const sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches;return Math.max(innerHeight,document.documentElement.clientHeight,sa?screen.height:0)};
+const setU=()=>{const r=document.documentElement,d=r.style;d.setProperty('--u',U()+'px');if(PHONE()){r.classList.add('ph');d.setProperty('--sh',SH()+'px');}else{r.classList.remove('ph');d.removeProperty('--sh');}};setU();addEventListener('resize',setU);addEventListener('orientationchange',()=>setTimeout(setU,300));addEventListener('pageshow',setU);
 const c=n=>`calc(${n}*var(--u))`;
 const box=(x,y,w,h)=>`left:${c(x)};top:${c(y)};width:${c(w)};height:${c(h)}`;
 const hsEl=a=>`<button class="hs" style="${box(a[0],a[1],a[2],a[3])}" data-to="${esc(a[4])}" aria-label="${esc(a[4])}"></button>`;
@@ -177,7 +179,23 @@ function camScreen(r){const f=CAMR[r],F=FR[f];const p=F.photo;
  <div class="photo" style="${box(p[0],p[1],p[2],p[3])};border-radius:${c(p[4])}"><img id="pv" src="img/hoam_museum.jpg" alt="카메라 미리보기"><video id="vid" playsinline muted style="display:none"></video></div>
  <img class="L" src="fig/${r}-over.png" alt="" style="left:0;top:0;width:100%;pointer-events:none">${F.slot?badge(F.slot):''}
  ${hsEl([20,50,44,44,'stamp'])}${hsEl([310,50,60,44,'!toast:카메라를 전환했어요'])}${F.slot?hsEl([...F.slot,'!pick']):''}${opt.map(hsEl).join('')}
- ${hsEl([48,732,48,48,'!pickfile'])}${hsEl([156,717,78,78,'!shoot'])}${hsEl([294,732,48,48,'!toast:찍은 사진은 촬영 후 공유할 수 있어요'])}`};}
+ ${hsEl([48,756,48,48,'!pickfile'])}${hsEl([156,741,78,78,'!shoot'])}${hsEl([294,756,48,48,'!toast:찍은 사진은 촬영 후 공유할 수 있어요'])}`};}
+
+const RB={result:[34,124,356,576],'result-sticker':[38,128,360,577],'result-course':[34,124,356,576],'result-polaroid':[65,158,327,549]};
+const ld=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});
+async function prepSave(){mem.save=null;const r=cur,f=RESR[r],F=FR[f],B=RB[r],k=3,p=F.rphoto;
+ const [u,o,ph,j]=await Promise.all([ld(`fig/${r}-under.jpg`),ld(`fig/${r}-over.png`),ld(mem.shot||SAMPLE[f]),S.joa!=null&&F.rslot?ld(JOA[S.joa]):null]);
+ if(!u||!o||!ph)return;const W=(B[2]-B[0])*k,H=(B[3]-B[1])*k,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ x.drawImage(u,B[0]*k,B[1]*k,W,H,0,0,W,H);
+ const px=(p[0]-B[0])*k,py=(p[1]-B[1])*k,pw=p[2]*k,phh=p[3]*k;x.save();x.beginPath();if(x.roundRect)x.roundRect(px,py,pw,phh,p[4]*k);else x.rect(px,py,pw,phh);x.clip();
+ const sc=Math.max(pw/ph.naturalWidth,phh/ph.naturalHeight),dw=ph.naturalWidth*sc,dh=ph.naturalHeight*sc;x.drawImage(ph,px+(pw-dw)/2,py+(phh-dh)/2,dw,dh);x.restore();
+ x.drawImage(o,B[0]*k,B[1]*k,W,H,0,0,W,H);
+ if(j){const s2=F.rslot,cx=(s2[0]-B[0]+s2[2]/2)*k,cy=(s2[1]-B[1]+s2[3]/2)*k,rr=s2[2]/2*k;x.fillStyle='#EAF7F3';x.beginPath();x.arc(cx,cy,rr,0,7);x.fill();x.setLineDash([3*k,2*k]);x.lineWidth=2*k;x.strokeStyle='#2B2B2B';x.beginPath();x.arc(cx,cy,rr-3*k,0,7);x.stroke();const jw=rr*1.44,js=Math.min(jw/j.naturalWidth,jw/j.naturalHeight);x.drawImage(j,cx-j.naturalWidth*js/2,cy-j.naturalHeight*js/2,j.naturalWidth*js,j.naturalHeight*js);}
+ cv.toBlob(b=>{if(b&&cur===r)mem.save=b;},'image/jpeg',.92);}
+function savePhoto(){const b=mem.save;if(!b){toast('사진을 준비 중이에요. 잠시 후 다시 눌러주세요');prepSave();return;}
+ const file=new File([b],'yongin-gotgot.jpg',{type:'image/jpeg'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).then(()=>toast('사진을 저장했어요')).catch(()=>{});return;}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='yongin-gotgot.jpg';document.body.appendChild(a);a.click();a.remove();toast('사진을 저장했어요');}
 function resScreen(r){const f=RESR[r],F=FR[f];const p=F.rphoto;const src=mem.shot||SAMPLE[f];
  return {bg:'#2e2e30',html:`<img class="base" src="fig/${r}-under.jpg" alt="">
  <div class="photo" style="${box(p[0],p[1],p[2],p[3])};border-radius:${c(p[4])}"><img src="${src}" alt="찍은 사진"></div>
@@ -212,6 +230,7 @@ let cur=null;
 const go=r=>{if(location.hash.slice(1)===r){render(true);return;}location.hash=r;};
 function view(r){if(r==='search')return searchScreen();if(r==='builder')return builderScreen();if(CAMR[r])return camScreen(r);if(RESR[r])return resScreen(r);if(M[r])return imgScreen(r,extraFor(r));return imgScreen('home');}
 function extraFor(r){
+ if(r==='frame-before')return `<button class="L" data-to="!arrive" style="left:50%;transform:translateX(-50%);top:${c(388)};padding:${c(10)} ${c(16)};border-radius:${c(20)};background:#fff;color:var(--deep);font-size:${c(13)};font-weight:700;white-space:nowrap;box-shadow:0 2px 10px #0004">시연용 · 도착한 걸로 하고 찍어보기 ›</button>`;
  if(r==='verify')return `<button class="L" data-to="cit-reg" style="left:50%;transform:translateX(-50%);top:${c(690)};padding:${c(8)} ${c(14)};border-radius:${c(16)};background:var(--m0);color:var(--deep);font-size:${c(12)};font-weight:600;white-space:nowrap">시연용 · 시민 화면 미리보기 ›</button>`;
  return '';}
 function render(same){stopCam();if(!same)stage.querySelectorAll('.sheet-bg').forEach(e=>e.remove());let r=location.hash.slice(1)||'start';if(!M[r]&&!CAMR[r]&&!RESR[r]&&r!=='search'&&r!=='builder')r='home';
@@ -221,7 +240,7 @@ function render(same){stopCam();if(!same)stage.querySelectorAll('.sheet-bg').for
  sc.querySelectorAll('.fix').forEach(f=>w.appendChild(f));stage.appendChild(w);sc.scrollTop=keep;
  document.body.style.backgroundColor=v.bg;document.documentElement.style.backgroundColor=v.bg;stage.style.backgroundColor=v.bg;
  if(same)w.classList.add('in');else requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('in')));
- cur=r;if(CAMR[r])startCam();
+ cur=r;if(RESR[r])prepSave();
  const q=document.getElementById('q');if(q){q.addEventListener('input',()=>{mem.q=q.value;const pos=q.selectionStart;render(true);const n=document.getElementById('q');n.focus();n.setSelectionRange(pos,pos);});}}
 addEventListener('hashchange',()=>render(false));
 document.addEventListener('click',e=>{const t=e.target.closest('[data-to],[data-q],[data-mv]');if(!t)return;const d=t.dataset;
@@ -237,7 +256,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-to],[data-
  if(cmd==='arrive'){toast('호암미술관 근처예요 · 촬영할 수 있어요');return go('frame');}
  if(cmd==='shoot')return shoot();
  if(cmd==='pickfile'){document.getElementById('cap').click();return;}
- if(cmd==='savephoto'){toast('사진첩에 저장했어요');return go('profile');}
+ if(cmd==='savephoto')return savePhoto();
  if(cmd==='share'){toast('커뮤니티에 올렸어요');return go('community');}
  if(cmd==='write')return writeSheet();
  if(cmd==='usecoupon'){toast('쿠폰을 사용했어요');return go('stamp');}
