@@ -9,23 +9,25 @@
 <style>
 :root{--m:#08B99F;--m3:#A9E4DC;--m1:#D7F1ED;--m0:#EEF8F6;--deep:#067A69;--ink:#2E2E30;--g6:#58585A;--g4:#8A8A8C;--line:#E4EEEC;--u:1px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:#f6f8f8;font-family:Pretendard,-apple-system,sans-serif;color:var(--ink);transition:background-color .3s ease-out}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#f6f8f8;font-family:Pretendard,-apple-system,sans-serif;color:var(--ink);transition:background-color .3s ease-out}
 button{font:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit}
-#stage{position:relative;width:min(100vw,430px);margin:0 auto}
-.scr{position:relative;width:100%;opacity:0;transition:opacity .3s ease-out}
-.scr.in{opacity:1}
-.scr.out{position:fixed;left:50%;transform:translateX(-50%);width:min(100vw,430px);opacity:0;z-index:5;pointer-events:none}
+#stage{position:absolute;left:50%;top:50%;width:calc(390*var(--u));height:calc(844*var(--u));transform:translate(-50%,-50%);overflow:hidden}
+.scrw{position:absolute;inset:0;opacity:0;transition:opacity .3s ease-out}
+.scrw.in{opacity:1}
+.scrw.out{opacity:0;pointer-events:none}
+.scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.scr::-webkit-scrollbar{display:none}
 .base{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
 .hs{position:absolute;display:block;border-radius:calc(12*var(--u))}
 .hs:focus-visible{outline:2px solid var(--m);outline-offset:2px}
-.fix{position:fixed;left:50%;transform:translateX(-50%);width:min(100vw,430px);z-index:10}
+.fix{position:absolute;left:0;width:100%;z-index:10}
 .fix img{display:block;width:100%;height:auto}
 .L{position:absolute}
-.toast{position:fixed;left:50%;bottom:calc(132*var(--u));transform:translateX(-50%);background:#10302Bee;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;z-index:60;white-space:nowrap;animation:fade .2s}
+.toast{position:absolute;left:50%;bottom:calc(132*var(--u));transform:translateX(-50%);background:#10302Bee;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;z-index:60;white-space:nowrap;animation:fade .2s}
 @keyframes fade{from{opacity:0;transform:translate(-50%,6px)}}
-.sheet-bg{position:fixed;inset:0;background:#0000;z-index:40;display:flex;align-items:flex-end;justify-content:center;transition:background .3s ease-out}
+.sheet-bg{position:absolute;inset:0;background:#0000;z-index:40;display:flex;align-items:flex-end;justify-content:center;transition:background .3s ease-out}
 .sheet-bg.on{background:#0008}
-.sheet{width:min(100%,430px);border-radius:24px 24px 0 0;transform:translateY(100%);transition:transform .3s ease-out}
+.sheet{width:100%;border-radius:24px 24px 0 0;transform:translateY(100%);transition:transform .3s ease-out}
 .sheet-bg.on .sheet{transform:none}
 .chipw{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:18px;font-size:13px;font-weight:600}
 textarea{width:100%;font:16px Pretendard,sans-serif;border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--ink)}
@@ -59,7 +61,7 @@ const mem={q:'',shot:null};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- 피그마 화면 정보 (이미지 · 고정 바 · 누르는 영역) ---------- */
-const M={"home":{"h":844,"bg":"#f6f8f8","tab":"Home"},"home-minsokchon":{"h":844,"bg":"#f6f8f8","tab":"Home"},"home-hoam":{"h":844,"bg":"#f6f8f8","tab":"Home"},"map":{"h":844,"bg":"#eef8f6","tab":"Place"},"menu":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"profile":{"h":844,"bg":"#f6f8f8","tab":"Profile"},"course-everland":{"h":844,"bg":"#ffffff"},"course-minsokchon":{"h":844,"bg":"#ffffff"},"course-hoam":{"h":844,"bg":"#ffffff"},"course-market":{"h":844,"bg":"#ffffff"},"reserved":{"h":844,"bg":"#ffffff","bar":[749,95,390]},"coupon":{"h":844,"bg":"#f6f8f8","bar":[749,95,390]},"verify":{"h":844,"bg":"#ffffff","bar":[749,95,390]},"verify-fail":{"h":844,"bg":"#ffffff"},"coupons":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"courses":{"h":852,"bg":"#f6f8f8","tab":"Home"},"start":{"h":844,"bg":"#fefefe"},"area-suji":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"cit-reg":{"h":844,"bg":"#ffffff","bar":[749,95,390]},"cit-done":{"h":844,"bg":"#ffffff","bar":[749,95,390]},"cit-mine":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"cit-points":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"stamp":{"h":1135,"bg":"#f6f8f8","bar":[680,54,314,38],"tab":"Menu"},"places-cafe":{"h":876,"bg":"#f6f8f8","tab":"Menu"},"places-nature":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"places":{"h":2535,"bg":"#f6f8f8","tab":"Menu"},"places-market":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"deals":{"h":925,"bg":"#f6f8f8"},"places-food":{"h":1596,"bg":"#f6f8f8","tab":"Menu"},"place-hoamcafe":{"h":1002,"bg":"#ffffff","bar":[749,95,390]},"place-giheung":{"h":1023,"bg":"#ffffff","bar":[749,95,390]},"search":{"h":844,"bg":"#ffffff","tab":"Search"},"reserve":{"h":844,"bg":"#f6f8f8","bar":[749,95,390]},"builder":{"h":844,"bg":"#f6f8f8","bar":[749,95,390]},"community":{"h":844,"bg":"#f6f8f8","tab":"Menu"}};
+const M={"home":{"h":844,"bg":"#f6f8f8","tab":"Home"},"home-minsokchon":{"h":844,"bg":"#f6f8f8","tab":"Home"},"home-hoam":{"h":844,"bg":"#f6f8f8","tab":"Home"},"map":{"h":844,"bg":"#eef8f6","tab":"Place"},"menu":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"profile":{"h":844,"bg":"#f6f8f8","tab":"Profile"},"course-everland":{"h":844,"bg":"#ffffff"},"course-minsokchon":{"h":844,"bg":"#ffffff"},"course-hoam":{"h":844,"bg":"#ffffff"},"course-market":{"h":844,"bg":"#ffffff"},"reserved":{"h":844,"bg":"#ffffff","bar":[749,95,390]},"coupon":{"h":844,"bg":"#f6f8f8","bar":[749,95,390]},"verify":{"h":844,"bg":"#ffffff","bar":[749,95,390]},"verify-fail":{"h":844,"bg":"#ffffff"},"coupons":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"courses":{"h":852,"bg":"#f6f8f8","tab":"Home"},"start":{"h":844,"bg":"#fefefe"},"area-suji":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"cit-reg":{"h":844,"bg":"#ffffff","bar":[749,95,390]},"cit-done":{"h":844,"bg":"#ffffff","bar":[749,95,390]},"cit-mine":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"cit-points":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"stamp":{"h":1135,"bg":"#f6f8f8","bar":[680,54,314,38],"tab":"Menu"},"places-cafe":{"h":876,"bg":"#f6f8f8","tab":"Menu"},"places-nature":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"places":{"h":2535,"bg":"#f6f8f8","tab":"Menu"},"places-market":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"deals":{"h":925,"bg":"#f6f8f8"},"places-food":{"h":1596,"bg":"#f6f8f8","tab":"Menu"},"place-hoamcafe":{"h":1002,"bg":"#ffffff","bar":[749,95,390]},"place-giheung":{"h":1023,"bg":"#ffffff","bar":[749,95,390]},"search":{"h":844,"bg":"#ffffff","tab":"Search"},"reserve":{"h":844,"bg":"#f6f8f8","bar":[749,95,390]},"builder":{"h":844,"bg":"#f6f8f8","bar":[749,95,390]},"community":{"h":844,"bg":"#f6f8f8","tab":"Menu"},"frame-before":{"h":844,"bg":"#2e2e30"}};
 const TABHS=[[34,16,48,48,'home'],[101,16,48,48,'search'],[168,13,54,54,'map'],[241,16,48,48,'menu'],[308,16,48,48,'profile']];
 const B=(x,w=172,to)=>[x,15,w,50,to];
 const ADDY=(ys,keys)=>ys.map((y,i)=>[313,y,44,44,'+'+keys[i]]);
@@ -70,13 +72,14 @@ const H={ // [x,y,w,h,목적지]  content=c, bar=b
  'home-minsokchon':{c:[[20,135,350,52,'search'],[20,236,80,38,'home'],[196,236,80,38,'home-hoam'],[20,292,350,331,'course-minsokchon'],[302,212,68,16,'courses'],[20,641,350,62,'stamp']]},
  'home-hoam':{c:[[20,135,350,52,'search'],[20,236,80,38,'home'],[108,236,80,38,'home-minsokchon'],[20,292,350,331,'course-hoam'],[302,212,68,16,'courses'],[20,641,350,62,'stamp']]},
  map:{c:[[20,52,296,52,'search'],[190,210,135,40,'course-everland'],[28,330,122,40,'course-market'],[196,410,140,36,'course-minsokchon'],[60,520,114,40,'area-suji'],[20,650,280,88,'place-giheung'],[314,672,44,44,'+giheung']]},
- menu:{c:[[20,121,170,156,'courses'],[200,121,170,156,'stamp'],[20,341,117,76,'builder'],[137,341,117,76,'places'],[253,341,117,76,'frame'],[20,496,117,76,'coupons'],[137,496,117,76,'deals'],[253,496,117,76,'community'],[20,600,350,52,'verify']]},
- profile:{c:[[114,166,96,14,'verify'],[247,224,103,37,'coupons'],[20,315,350,54,'course-everland'],[20,369,350,54,'coupons'],[20,423,350,54,'community'],[20,477,350,54,'frame']]},
+ menu:{c:[[20,121,170,156,'courses'],[200,121,170,156,'stamp'],[20,341,117,76,'builder'],[137,341,117,76,'places'],[253,341,117,76,'frame-before'],[20,496,117,76,'coupons'],[137,496,117,76,'deals'],[253,496,117,76,'community'],[20,600,350,52,'verify']]},
+ profile:{c:[[114,166,96,14,'verify'],[247,224,103,37,'coupons'],[20,315,350,54,'course-everland'],[20,369,350,54,'coupons'],[20,423,350,54,'community'],[20,477,350,54,'frame-before']]},
  'course-everland':{c:[[16,50,44,44,'courses'],[79,630,273,55,'place-hoamcafe'],[276,639,66,36,'reserve'],[20,701,172,50,'places'],[202,701,169,50,'stamp']]},
  'course-minsokchon':{c:[[16,50,44,44,'courses'],[20,711,172,50,'places'],[202,711,169,50,'stamp']]},
  'course-hoam':{c:[[16,50,44,44,'courses'],[20,711,172,50,'places'],[202,711,169,50,'stamp']]},
  'course-market':{c:[[16,50,44,44,'courses'],[20,711,172,50,'places'],[202,711,169,50,'stamp']]},
- stamp:{c:[[16,50,44,44,'home']],b:[[0,0,314,54,'frame']]},
+ stamp:{c:[[16,50,44,44,'home']],b:[[0,0,314,54,'frame-before']]},
+ 'frame-before':{c:[[20,50,44,44,'stamp'],[34,124,322,452,'!arrive'],[310,50,60,44,'!toast:카메라를 전환했어요'],[52,628,286,56,'!toast:도착하면 프레임을 고를 수 있어요'],[156,717,78,78,'!toast:아직 호암미술관에 도착하지 않았어요']]},
  places:{c:[[16,50,44,44,'menu'],[86,161,55,38,'places-food'],[149,161,55,38,'places-cafe'],[212,161,55,38,'places-nature'],[275,161,81,38,'places-market'],[20,1469,280,80,'place-hoamcafe'],[20,1782,280,80,'place-giheung'],[20,2273,350,142,'verify'],
   ...ADDY(FOODY,FOOD),...ADDY([1397,1487,1577,1667],['layerhouse','hoamcafe','opod','canmore']),...ADDY([1800,1890],['giheung','dongbaek']),...ADDY([2023,2113,2203],['hoammuseum','waujeongsa','market'])]},
  'places-food':{c:[[16,50,44,44,'menu'],[20,161,55,38,'places'],[149,161,55,38,'places-cafe'],[212,161,55,38,'places-nature'],[275,161,81,38,'places-market'],[20,1334,350,142,'verify'],...ADDY(FOODY,FOOD)]},
@@ -115,14 +118,14 @@ const JOA=Array.from({length:23},(_,i)=>`img/joa/j${String(i+1).padStart(2,'0')}
 
 /* ---------- 공통 ---------- */
 const stage=document.getElementById('stage');
-const U=()=>Math.min(innerWidth,430)/390;
+const U=()=>Math.min(innerWidth/390,innerHeight/844);
 const setU=()=>document.documentElement.style.setProperty('--u',U()+'px');setU();addEventListener('resize',setU);
 const c=n=>`calc(${n}*var(--u))`;
 const box=(x,y,w,h)=>`left:${c(x)};top:${c(y)};width:${c(w)};height:${c(h)}`;
 const hsEl=a=>`<button class="hs" style="${box(a[0],a[1],a[2],a[3])}" data-to="${esc(a[4])}" aria-label="${esc(a[4])}"></button>`;
-let toastT;const toast=m=>{document.querySelector('.toast')?.remove();const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),1800);};
+let toastT;const toast=m=>{document.querySelector('.toast')?.remove();const t=document.createElement('div');t.className='toast';t.textContent=m;stage.appendChild(t);clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),1800);};
 const tabBar=k=>`<div class="fix" style="bottom:0;height:${c(96)}"><img src="fig/tab-${k}.png" alt=""><div class="L" style="inset:0">${TABHS.map(hsEl).join('')}</div></div>`;
-const barEl=(r,m)=>{const [y,h,w,x=0]=m.bar;const bottom=844-y-h;return `<div class="fix" style="bottom:${c(bottom)};height:${c(h)};width:${c(w)};margin-left:${c(x-(390-w)/2)}"><img src="fig/${r}-bar.png" alt=""><div class="L" style="inset:0">${(H[r]?.b||[]).map(hsEl).join('')}</div></div>`;};
+const barEl=(r,m)=>{const [y,h,w,x=0]=m.bar;const bottom=844-y-h;return `<div class="fix" style="bottom:${c(bottom)};height:${c(h)};width:${c(w)};left:${c(x)}"><img src="fig/${r}-bar.png" alt=""><div class="L" style="inset:0">${(H[r]?.b||[]).map(hsEl).join('')}</div></div>`;};
 
 /* 이미지 화면 */
 function imgScreen(r,extra=''){const m=M[r];return {bg:m.bg,html:`<img class="base" src="fig/${r}.jpg" alt="" draggable="false">${(H[r]?.c||[]).map(hsEl).join('')}${extra}${m.bar?barEl(r,m):''}${m.tab?tabBar(m.tab):''}`};}
@@ -186,12 +189,12 @@ function joaSheet(){const bg=document.createElement('div');bg.className='sheet-b
 <div style="display:flex;justify-content:space-between;align-items:flex-start"><span><b style="font-size:${c(18)};display:block">조아용 고르기</b><span style="font-size:${c(13)};color:#A3A3A8">프레임 배지에 넣을 조아용을 골라요</span></span><button data-x style="color:#2BD1B4;font-weight:700;font-size:${c(15)};padding:4px 0">완료</button></div>
 <div style="display:flex;gap:${c(8)};margin:${c(18)} 0 ${c(16)}">${['전체','인기','NEW','계절','일상'].map((t,i)=>`<span style="padding:${c(7)} ${c(14)};border-radius:${c(16)};font-size:${c(13)};font-weight:600;background:${i?'#38383B':'#08B99F'};color:${i?'#C9C9CE':'#fff'}">${t}</span>`).join('')}</div>
 <div style="overflow:auto;padding:4px 4px ${c(30)};display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:${c(16)} ${c(15)}">${JOA.map((u,i)=>`<button data-j="${i}" aria-label="조아용 ${i+1}" style="position:relative;min-width:0;aspect-ratio:1;border-radius:50%;background:#EAF7F3;display:grid;place-items:center;outline:${S.joa===i?'3px solid #2BD1B4':'none'};outline-offset:3px"><span style="position:absolute;inset:2px;border-radius:50%;border:2px dashed #2B2B2B"></span><img src="${u}" alt="" style="width:72%;height:72%;object-fit:contain">${S.joa===i?`<span style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:10px;background:#08B99F;border:2px solid #242426;display:grid;place-items:center;color:#fff;font-size:11px">✓</span>`:''}</button>`).join('')}</div></div>`;
- document.body.appendChild(bg);requestAnimationFrame(()=>bg.classList.add('on'));
+ stage.appendChild(bg);requestAnimationFrame(()=>bg.classList.add('on'));
  const close=()=>{bg.classList.remove('on');setTimeout(()=>bg.remove(),300);};
  bg.addEventListener('click',ev=>{if(ev.target===bg||ev.target.closest('[data-x]'))return close();const b=ev.target.closest('[data-j]');if(b){S.joa=+b.dataset.j;save();close();toast('조아용을 바꿨어요');render(true);}});}
 function writeSheet(){const bg=document.createElement('div');bg.className='sheet-bg';
  bg.innerHTML=`<form class="sheet" style="background:#fff;padding:20px 20px 30px"><b style="font-size:17px">글쓰기</b><div style="display:flex;gap:8px;padding:12px 0">${['방문 후기','질문','시민 이야기'].map((t,i)=>`<label class="chipw" style="border:${i?'1px solid var(--line)':'2px solid var(--m)'};background:${i?'#fff':'var(--m0)'};color:${i?'var(--g6)':'var(--deep)'}"><input type="radio" name="c" value="${t}" ${i?'':'checked'} hidden>${t}</label>`).join('')}</div><textarea rows="4" required placeholder="용인에서의 하루를 나눠주세요" aria-label="글 내용"></textarea><div style="display:flex;gap:10px;margin-top:14px"><button type="button" class="btn o" data-x>취소</button><button class="btn p">올리기</button></div></form>`;
- document.body.appendChild(bg);requestAnimationFrame(()=>bg.classList.add('on'));const close=()=>{bg.classList.remove('on');setTimeout(()=>bg.remove(),300);};
+ stage.appendChild(bg);requestAnimationFrame(()=>bg.classList.add('on'));const close=()=>{bg.classList.remove('on');setTimeout(()=>bg.remove(),300);};
  const f=bg.querySelector('form');f.addEventListener('change',()=>f.querySelectorAll('label').forEach(l=>{const on=l.querySelector('input').checked;l.style.border=on?'2px solid var(--m)':'1px solid var(--line)';l.style.background=on?'var(--m0)':'#fff';l.style.color=on?'var(--deep)':'var(--g6)';}));
  bg.querySelector('[data-x]').onclick=close;bg.addEventListener('click',ev=>{if(ev.target===bg)close();});
  f.addEventListener('submit',ev=>{ev.preventDefault();if(!f.querySelector('textarea').value.trim())return;close();toast('글을 올렸어요');});}
@@ -203,12 +206,13 @@ function view(r){if(r==='search')return searchScreen();if(r==='builder')return b
 function extraFor(r){
  if(r==='verify')return `<button class="L" data-to="cit-reg" style="left:50%;transform:translateX(-50%);top:${c(690)};padding:${c(8)} ${c(14)};border-radius:${c(16)};background:var(--m0);color:var(--deep);font-size:${c(12)};font-weight:600;white-space:nowrap">시연용 · 시민 화면 미리보기 ›</button>`;
  return '';}
-function render(same){stopCam();if(!same)document.querySelectorAll('.sheet-bg').forEach(e=>e.remove());let r=location.hash.slice(1)||'start';if(!M[r]&&!CAMR[r]&&!RESR[r]&&r!=='search'&&r!=='builder')r='home';
- const v=view(r);const old=stage.querySelector('.scr:not(.out)');
- if(old&&!same){old.classList.add('out');old.style.top=(-scrollY)+'px';setTimeout(()=>old.remove(),320);}else if(old)old.remove();
- const el=document.createElement('div');el.className='scr';el.innerHTML=v.html;stage.appendChild(el);
- document.body.style.backgroundColor=v.bg;document.documentElement.style.backgroundColor=v.bg;if(!same)scrollTo(0,0);
- requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')));if(same)el.classList.add('in');
+function render(same){stopCam();if(!same)stage.querySelectorAll('.sheet-bg').forEach(e=>e.remove());let r=location.hash.slice(1)||'start';if(!M[r]&&!CAMR[r]&&!RESR[r]&&r!=='search'&&r!=='builder')r='home';
+ const v=view(r);const old=stage.querySelector('.scrw:not(.out)');const keep=same&&old?old.querySelector('.scr').scrollTop:0;
+ if(old&&!same){old.classList.add('out');setTimeout(()=>old.remove(),320);}else if(old)old.remove();
+ const w=document.createElement('div');w.className='scrw';const sc=document.createElement('div');sc.className='scr';sc.innerHTML=v.html;w.appendChild(sc);
+ sc.querySelectorAll('.fix').forEach(f=>w.appendChild(f));stage.appendChild(w);sc.scrollTop=keep;
+ document.body.style.backgroundColor=v.bg;document.documentElement.style.backgroundColor=v.bg;stage.style.backgroundColor=v.bg;
+ if(same)w.classList.add('in');else requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('in')));
  cur=r;if(CAMR[r])startCam();
  const q=document.getElementById('q');if(q){q.addEventListener('input',()=>{mem.q=q.value;const pos=q.selectionStart;render(true);const n=document.getElementById('q');n.focus();n.setSelectionRange(pos,pos);});}}
 addEventListener('hashchange',()=>render(false));
@@ -222,6 +226,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-to],[data-
  if(cmd==='toast')return toast(arg);
  if(cmd==='frame')return go(FR[arg].cam);
  if(cmd==='pick')return joaSheet();
+ if(cmd==='arrive'){toast('호암미술관 근처예요 · 촬영할 수 있어요');return go('frame');}
  if(cmd==='shoot')return shoot();
  if(cmd==='pickfile'){document.getElementById('cap').click();return;}
  if(cmd==='savephoto'){toast('사진첩에 저장했어요');return go('profile');}
